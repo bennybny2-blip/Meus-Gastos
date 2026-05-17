@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meus Gastos</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }body {
+  background: #111;
+  color: #fff;
+  padding: 15px;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #00d26a;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+}
+
+.card {
+  background: #1e1e1e;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+input, button, select {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  margin-top: 10px;
+  font-size: 16px;
+}
+
+input, select {
+  background: #2c2c2c;
+  color: #fff;
+}
+
+button {
+  background: #00d26a;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  opacity: 0.9;
+}
+
+.expense {
+  background: #2a2a2a;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.expense-info {
+  flex: 1;
+}
+
+.paid {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.btn-paid {
+  background: #2196f3;
+}
+
+.btn-delete {
+  background: #e53935;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.summary .box {
+  background: #1f1f1f;
+  padding: 10px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.summary h2 {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.summary p {
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.green {
+  color: #00d26a;
+}
+
+.yellow {
+  color: #ffcc00;
+}
+
+.red {
+  color: #ff4d4d;
+}
+
+@media(max-width: 500px) {
+  .summary {
+    grid-template-columns: 1fr;
+  }
+
+  .expense {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions {
+    flex-direction: row;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💰 Meus Gastos</h1><div class="summary">
+  <div class="box">
+    <h2>Total</h2>
+    <p class="yellow" id="totalValue">R$ 0</p>
+  </div>
+
+  <div class="box">
+    <h2>Pagas</h2>
+    <p class="green" id="paidValue">R$ 0</p>
+  </div>
+
+  <div class="box">
+    <h2>Pendentes</h2>
+    <p class="red" id="pendingValue">R$ 0</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Adicionar Conta</h2>
+
+  <input type="text" id="name" placeholder="Nome da conta" />
+
+  <input type="number" id="value" placeholder="Valor" />
+
+  <input type="date" id="date" />
+
+  <select id="category">
+    <option>Casa</option>
+    <option>Água</option>
+    <option>Energia</option>
+    <option>Internet</option>
+    <option>Cartão</option>
+    <option>Outros</option>
+  </select>
+
+  <button onclick="addExpense()">Adicionar</button>
+</div>
+
+<div id="expenseList"></div>
+
+  </div>  <script>
+    let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+
+    function saveExpenses() {
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+    }
+
+    function addExpense() {
+      const name = document.getElementById('name').value;
+      const value = document.getElementById('value').value;
+      const date = document.getElementById('date').value;
+      const category = document.getElementById('category').value;
+
+      if (!name || !value || !date) {
+        alert('Preencha todos os campos');
+        return;
+      }
+
+      expenses.push({
+        id: Date.now(),
+        name,
+        value: parseFloat(value),
+        date,
+        category,
+        paid: false
+      });
+
+      saveExpenses();
+      renderExpenses();
+
+      document.getElementById('name').value = '';
+      document.getElementById('value').value = '';
+      document.getElementById('date').value = '';
+    }
+
+    function togglePaid(id) {
+      expenses = expenses.map(expense => {
+        if (expense.id === id) {
+          expense.paid = !expense.paid;
+        }
+        return expense;
+      });
+
+      saveExpenses();
+      renderExpenses();
+    }
+
+    function editExpense(id) {
+      const expense = expenses.find(expense => expense.id === id);
+
+      const newName = prompt('Editar nome da conta:', expense.name);
+      if (newName === null || newName === '') return;
+
+      const newValue = prompt('Editar valor da conta:', expense.value);
+      if (newValue === null || newValue === '') return;
+
+      const newDate = prompt('Editar data de vencimento (AAAA-MM-DD):', expense.date);
+      if (newDate === null || newDate === '') return;
+
+      expense.name = newName;
+      expense.value = parseFloat(newValue);
+      expense.date = newDate;
+
+      saveExpenses();
+      renderExpenses();
+    }
+
+    function deleteExpense(id) {
+      expenses = expenses.filter(expense => expense.id !== id);
+      saveExpenses();
+      renderExpenses();
+    }
+
+    function renderExpenses() {
+      const expenseList = document.getElementById('expenseList');
+      expenseList.innerHTML = '';
+
+      let total = 0;
+      let paid = 0;
+      let pending = 0;
+
+      expenses.forEach(expense => {
+        total += expense.value;
+
+        if (expense.paid) {
+          paid += expense.value;
+        } else {
+          pending += expense.value;
+        }
+
+        const div = document.createElement('div');
+        div.className = 'expense';
+
+        div.innerHTML = `
+          <div class="expense-info ${expense.paid ? 'paid' : ''}">
+            <strong>${expense.name}</strong><br>
+            Categoria: ${expense.category}<br>
+            Valor: R$ ${expense.value.toFixed(2)}<br>
+            Vencimento: ${expense.date}
+          </div>
+
+          <div class="actions">
+            <button class="btn-paid" onclick="togglePaid(${expense.id})">
+              ${expense.paid ? 'Desmarcar' : 'Paga'}
+            </button>
+
+            <button onclick="editExpense(${expense.id})">
+              Editar
+            </button>
+
+            <button class="btn-delete" onclick="deleteExpense(${expense.id})">
+              Excluir
+            </button>
+          </div>
+        `;
+
+        expenseList.appendChild(div);
+      });
+
+      document.getElementById('totalValue').innerText = `R$ ${total.toFixed(2)}`;
+      document.getElementById('paidValue').innerText = `R$ ${paid.toFixed(2)}`;
+      document.getElementById('pendingValue').innerText = `R$ ${pending.toFixed(2)}`;
+    }
+
+    renderExpenses();
+  </script></body>
+</html>
